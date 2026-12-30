@@ -6,6 +6,7 @@ class UrlScannerController
     private $db;
     private $analyzer;
     private $urlhaus;
+    private $riskScorer;
 
     public function __construct()
     {
@@ -14,6 +15,7 @@ class UrlScannerController
         $this->db = Database::getConnection($config);
         $this->analyzer = new UrlAnalysisService();
         $this->urlhaus = new UrlhausService();
+        $this->riskScorer = new RiskScoringService();
     }
 
     public function index()
@@ -23,6 +25,7 @@ class UrlScannerController
 
     public function scan()
     {
+        // Verify CSRF token
         $token = $_POST['csrf_token'] ?? '';
 
         if (
@@ -34,6 +37,7 @@ class UrlScannerController
             exit('Invalid security token. Refresh and try again.');
         }
 
+        // Check guest scan limit
         if (!GuestAccess::canScan()) {
             $_SESSION['url_scan_error'] =
                 'Your 3 free guest scans have been used. Create an account to continue.';
@@ -48,44 +52,61 @@ class UrlScannerController
             // Layer 1: Local rule-based analysis
             $result = $this->analyzer->analyze($url);
 
+            $ruleBasedScore = $result['score'];
+
             // Layer 2: URLhaus threat intelligence
             $intel = $this->urlhaus->lookup($url);
 
-            $threatIntelScore = null;
+            // Layer 3: Dedicated risk scoring engine
+            $riskAssessment = $this->riskScorer->assess(
+                $ruleBasedScore,
+                $intel['status']
+            );
 
-            if ($intel['status'] === 'listed') {
-                $threatIntelScore = 100;
+            // Apply final risk assessment
+            $result['score'] = $riskAssessment['score'];
+            $result['risk_level'] = $riskAssessment['risk_level'];
 
-                $result['score'] = 100;
-                $result['risk_level'] = 'malicious';
+            // Preserve separate scoring evidence
+            $threatIntelScore = $riskAssessment['threat_intel_score'];
 
-                $result['indicators'][] =
-                    'URLhaus reports this URL as associated with malware distribution.';
+            // Add URLhaus indicators exactly once
+            $result['indicators'] = array_merge(
+                $result['indicators'],
+                $riskAssessment['indicators']
+            );
 
-            } elseif ($intel['status'] === 'not_listed') {
-                $threatIntelScore = 0;
-
-                $result['indicators'][] =
-                    'URL was not found in the URLhaus database. This does not prove it is safe.';
-
-            } else {
-                $result['indicators'][] =
-                    'URLhaus check was unavailable. Only local analysis was used.';
-            }
-
+            // Update explanation exactly once
             $result['explanation'] .=
                 ' URLhaus status: ' . $intel['status'] . '.';
 
+            // Start database transaction
             $this->db->beginTransaction();
 
             $userId = !empty($_SESSION['user_id'])
                 ? (int) $_SESSION['user_id']
                 : null;
 
+            // Save main scan record
             $statement = $this->db->prepare(
                 "INSERT INTO scans
-                (user_id, scan_type, input_value, status, risk_level, risk_score)
-                VALUES (:user_id, 'url', :input_value, 'completed', :risk_level, :risk_score)"
+                (
+                    user_id,
+                    scan_type,
+                    input_value,
+                    status,
+                    risk_level,
+                    risk_score
+                )
+                VALUES
+                (
+                    :user_id,
+                    'url',
+                    :input_value,
+                    'completed',
+                    :risk_level,
+                    :risk_score
+                )"
             );
 
             $statement->execute([
@@ -97,35 +118,59 @@ class UrlScannerController
 
             $scanId = $this->db->lastInsertId();
 
+            // Save detailed scan results
             $statement = $this->db->prepare(
                 "INSERT INTO scan_results
-                (scan_id, rule_based_score, threat_intel_score, explanation, indicators)
-                VALUES (:scan_id, :rule_score, :intel_score, :explanation, :indicators)"
+                (
+                    scan_id,
+                    rule_based_score,
+                    threat_intel_score,
+                    explanation,
+                    indicators
+                )
+                VALUES
+                (
+                    :scan_id,
+                    :rule_score,
+                    :intel_score,
+                    :explanation,
+                    :indicators
+                )"
             );
 
             $statement->execute([
                 ':scan_id' => $scanId,
-                ':rule_score' => $this->analyzer->analyze($url)['score'],
+                ':rule_score' => $ruleBasedScore,
                 ':intel_score' => $threatIntelScore,
                 ':explanation' => $result['explanation'],
                 ':indicators' => json_encode($result['indicators'])
             ]);
 
+            // Commit database transaction
             $this->db->commit();
 
+            // Record guest scan after successful database save
             if (!GuestAccess::recordScan()) {
-                throw new RuntimeException('Guest scan limit reached.');
+                error_log('Guest scan limit reached after database commit.');
             }
 
+            // Store result for display
             $result['scan_id'] = $scanId;
             $result['urlhaus_status'] = $intel['status'];
+            $result['rule_based_score'] = $ruleBasedScore;
+            $result['threat_intel_score'] = $threatIntelScore;
 
             $_SESSION['last_url_scan'] = $result;
 
+            // Clear previous scan error
+            unset($_SESSION['url_scan_error']);
+
         } catch (InvalidArgumentException $e) {
+
             $_SESSION['url_scan_error'] = $e->getMessage();
 
         } catch (Throwable $e) {
+
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }

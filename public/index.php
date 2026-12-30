@@ -30,6 +30,7 @@ require $root . '/app/Core/Router.php';
 require $root . '/app/Core/Database.php';
 require $root . '/app/Services/UrlAnalysisService.php';
 require $root . '/app/Services/UrlhausService.php';
+require $root . '/app/Services/RiskScoringService.php';
 require $root . '/app/Controllers/UrlScannerController.php';
 
 // Load models

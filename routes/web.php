@@ -43,3 +43,8 @@ $router->post('/scanner/url', [
     'UrlScannerController',
     'scan'
 ]);
+// Scan History
+$router->get('/history', [
+    'ScanHistoryController',
+    'index'
+]);

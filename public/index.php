@@ -40,6 +40,7 @@ require $root . '/app/Models/User.php';
 // Load controllers
 require $root . '/app/Controllers/DashboardController.php';
 require $root . '/app/Controllers/AuthController.php';
+require $root . '/app/Controllers/ScanHistoryController.php';
 
 // Load routes
 $router = new Router();

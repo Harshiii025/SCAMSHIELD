@@ -29,20 +29,36 @@ $userName = htmlspecialchars($_SESSION['user_name'] ?? 'User', ENT_QUOTES, 'UTF-
 
         <p class="nav-label">MAIN MENU</p>
 
-        <nav>
-            <a href="#overview" class="nav-link active">
-                <span>▦</span><span>Dashboard</span>
-            </a>
-            <a href="#scanners" class="nav-link">
-                <span>⌕</span><span>Scanners</span>
-            </a>
-            <a href="#activity" class="nav-link">
-                <span>◷</span><span>Scan History</span>
-            </a>
-            <a href="#protection" class="nav-link">
-                <span>⬡</span><span>Protection</span>
-            </a>
-        </nav>
+       
+<nav>
+    <!-- <p class="nav-label">MAIN MENU</p> -->
+
+    <a href="<?= htmlspecialchars(BASE_PATH) ?>/"
+       class="nav-link active">
+        <span>◈</span>
+        <span>Dashboard</span>
+    </a>
+
+    <a href="<?= htmlspecialchars(BASE_PATH) ?>/scanner/url"
+       class="nav-link">
+        <span>◎</span>
+        <span>URL Scanner</span>
+    </a>
+
+    <?php if ($isLoggedIn): ?>
+        <a href="<?= htmlspecialchars(BASE_PATH) ?>/history"
+           class="nav-link">
+            <span>▤</span>
+            <span>Scan History</span>
+        </a>
+    <?php endif; ?>
+
+    <a href="#protection" class="nav-link">
+        <span>⬡</span>
+        <span>Protection</span>
+    </a>
+</nav>
+
 
         <div class="sidebar-bottom">
 

@@ -56,6 +56,10 @@ function historyRiskClass($risk)
                 ◎ URL Scanner
             </a>
 
+            <a href="<?= historyEscape(BASE_PATH) ?>/scanner/qr" class="nav-link">
+                ▦ QR Scanner
+            </a>
+
             <a href="<?= historyEscape(BASE_PATH) ?>/history"
                class="nav-link active">
                 ▤ Scan History
@@ -105,20 +109,22 @@ function historyRiskClass($risk)
             </div>
 
             <div class="history-stats">
+
                 <div class="history-stat">
                     <span>Total Scans</span>
-                    <strong><?= count($scans) ?></strong>
+                    <strong><?= number_format($totalScans) ?></strong>
                 </div>
 
                 <div class="history-stat">
                     <span>Showing</span>
-                    <strong><?= count($scans) ?></strong>
+                    <strong><?= number_format(count($scans)) ?></strong>
                 </div>
 
                 <div class="history-stat">
                     <span>History Limit</span>
                     <strong>100</strong>
                 </div>
+
             </div>
 
             <div class="history-panel">
@@ -126,7 +132,10 @@ function historyRiskClass($risk)
                 <div class="history-panel-header">
                     <div>
                         <h2>Recent Activity</h2>
-                        <p>Your latest 100 security scans</p>
+                        <p>
+                            Showing latest <?= number_format(count($scans)) ?>
+                            of <?= number_format($totalScans) ?> scans
+                        </p>
                     </div>
                 </div>
 
@@ -165,17 +174,19 @@ function historyRiskClass($risk)
                                 <?php foreach ($scans as $scan): ?>
 
                                     <tr>
+
                                         <td>
                                             <div class="history-input">
                                                 <?= historyEscape(
                                                     mb_strimwidth(
-                                                        $scan['input_value'],
+                                                        (string) $scan['input_value'],
                                                         0,
                                                         45,
                                                         '...'
                                                     )
                                                 ) ?>
                                             </div>
+
                                             <small>
                                                 #<?= (int) $scan['id'] ?>
                                             </small>
@@ -224,6 +235,7 @@ function historyRiskClass($risk)
                                                 View Report →
                                             </a>
                                         </td>
+
                                     </tr>
 
                                 <?php endforeach; ?>

@@ -32,6 +32,7 @@ require $root . '/app/Services/UrlAnalysisService.php';
 require $root . '/app/Services/UrlhausService.php';
 require $root . '/app/Services/RiskScoringService.php';
 require $root . '/app/Controllers/UrlScannerController.php';
+require $root . '/app/Controllers/QrScannerController.php';
 
 // Load models
 require $root . '/app/Middleware/GuestAccess.php';
@@ -41,6 +42,7 @@ require $root . '/app/Models/User.php';
 require $root . '/app/Controllers/DashboardController.php';
 require $root . '/app/Controllers/AuthController.php';
 require $root . '/app/Controllers/ScanHistoryController.php';
+// require $root . '/app/Controllers/QrScannerController.php';
 
 // Load routes
 $router = new Router();

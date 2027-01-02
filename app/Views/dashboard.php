@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,36 +30,39 @@ $userName = htmlspecialchars($_SESSION['user_name'] ?? 'User', ENT_QUOTES, 'UTF-
 
         <p class="nav-label">MAIN MENU</p>
 
-       
-<nav>
-    <!-- <p class="nav-label">MAIN MENU</p> -->
+        <nav>
+            <a href="<?= htmlspecialchars(BASE_PATH) ?>/"
+               class="nav-link active">
+                <span>◈</span>
+                <span>Dashboard</span>
+            </a>
 
-    <a href="<?= htmlspecialchars(BASE_PATH) ?>/"
-       class="nav-link active">
-        <span>◈</span>
-        <span>Dashboard</span>
-    </a>
+            <a href="<?= htmlspecialchars(BASE_PATH) ?>/scanner/url"
+               class="nav-link">
+                <span>◎</span>
+                <span>URL Scanner</span>
+            </a>
 
-    <a href="<?= htmlspecialchars(BASE_PATH) ?>/scanner/url"
-       class="nav-link">
-        <span>◎</span>
-        <span>URL Scanner</span>
-    </a>
+            <!-- QR SCANNER -->
+            <a href="<?= htmlspecialchars(BASE_PATH) ?>/scanner/qr"
+               class="nav-link">
+                <span>▦</span>
+                <span>QR Scanner</span>
+            </a>
 
-    <?php if ($isLoggedIn): ?>
-        <a href="<?= htmlspecialchars(BASE_PATH) ?>/history"
-           class="nav-link">
-            <span>▤</span>
-            <span>Scan History</span>
-        </a>
-    <?php endif; ?>
+            <?php if ($isLoggedIn): ?>
+                <a href="<?= htmlspecialchars(BASE_PATH) ?>/history"
+                   class="nav-link">
+                    <span>▤</span>
+                    <span>Scan History</span>
+                </a>
+            <?php endif; ?>
 
-    <a href="#protection" class="nav-link">
-        <span>⬡</span>
-        <span>Protection</span>
-    </a>
-</nav>
-
+            <a href="#protection" class="nav-link">
+                <span>⬡</span>
+                <span>Protection</span>
+            </a>
+        </nav>
 
         <div class="sidebar-bottom">
 
@@ -144,32 +148,27 @@ $userName = htmlspecialchars($_SESSION['user_name'] ?? 'User', ENT_QUOTES, 'UTF-
             </section>
 
             <!-- STATISTICS -->
-            <div class="section-heading">
-                <h2>Security Overview</h2>
-                <span class="date-label"><?= date('d M Y') ?></span>
-            </div>
-
             <div class="stats-grid">
 
                 <div class="stat-card">
                     <div class="stat-icon blue">⌕</div>
                     <p>Total Scans</p>
-                    <h2>—</h2>
-                    <small>Scan history integration pending</small>
+                    <h2><?= number_format($totalScans) ?></h2>
+                    <small>Completed scans</small>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon red">⚠</div>
                     <p>Threats Detected</p>
-                    <h2>—</h2>
-                    <small>Detection engine pending</small>
+                    <h2><?= number_format($threatsDetected) ?></h2>
+                    <small>Suspicious and malicious scans</small>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon green">✓</div>
                     <p>Safe Results</p>
-                    <h2>—</h2>
-                    <small>Detection engine pending</small>
+                    <h2><?= number_format($safeResults) ?></h2>
+                    <small>Successfully completed safe scans</small>
                 </div>
 
                 <div class="stat-card">
@@ -194,16 +193,19 @@ $userName = htmlspecialchars($_SESSION['user_name'] ?? 'User', ENT_QUOTES, 'UTF-
                     <h3>URL Scanner</h3>
                     <p>Check suspicious links and identify potential phishing websites.</p>
                     <a class="card-action"
-   href="<?= htmlspecialchars(BASE_PATH) ?>/scanner/url">
-   Open URL Scanner →
-</a>
+                       href="<?= htmlspecialchars(BASE_PATH) ?>/scanner/url">
+                       Open URL Scanner →
+                    </a>
                 </div>
 
                 <div class="scanner-card">
                     <div class="scanner-icon purple">▦</div>
                     <h3>QR Scanner</h3>
                     <p>Decode QR codes and inspect their destination URLs.</p>
-                    <span class="card-action">Coming soon</span>
+                    <a class="card-action"
+                       href="<?= htmlspecialchars(BASE_PATH) ?>/scanner/qr">
+                       Open QR Scanner →
+                    </a>
                 </div>
 
                 <div class="scanner-card">
@@ -230,11 +232,59 @@ $userName = htmlspecialchars($_SESSION['user_name'] ?? 'User', ENT_QUOTES, 'UTF-
                         <h3>Recent Activity</h3>
                     </div>
 
-                    <div class="empty-state">
-                        <span>◷</span>
-                        <strong>No scans yet</strong>
-                        <p>Your scan history will appear here.</p>
-                    </div>
+                    <?php if (!empty($recentScans)): ?>
+
+                        <div class="activity-list">
+
+                            <?php foreach ($recentScans as $scan): ?>
+
+                                <div class="activity-item">
+
+                                    <div class="activity-info">
+                                        <strong>
+                                            <?= htmlspecialchars($scan['scan_type'], ENT_QUOTES, 'UTF-8') ?>
+                                            Scan
+                                        </strong>
+
+                                        <p>
+                                            <?= htmlspecialchars($scan['input_value'], ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+
+                                        <small>
+                                            <?= htmlspecialchars($scan['created_at'], ENT_QUOTES, 'UTF-8') ?>
+                                        </small>
+                                    </div>
+
+                                    <div class="activity-result">
+                                        <strong>
+                                            <?= htmlspecialchars(ucfirst($scan['risk_level']), ENT_QUOTES, 'UTF-8') ?>
+                                        </strong>
+
+                                        <small>
+                                            Score: <?= (int) $scan['risk_score'] ?>/100
+                                        </small>
+                                    </div>
+
+                                    <a href="<?= htmlspecialchars(BASE_PATH) ?>/history?id=<?= (int) $scan['id'] ?>">
+                                        View Report →
+                                    </a>
+
+                                </div>
+
+                            <?php endforeach; ?>
+
+                        </div>
+
+                    <?php else: ?>
+
+                        <div class="empty-state">
+                            <span>◷</span>
+                            <strong>No scans yet</strong>
+                            <p>Your scan history will appear here.</p>
+                        </div>
+
+                    <?php endif; ?>
+
                 </section>
 
                 <section class="panel" id="protection">

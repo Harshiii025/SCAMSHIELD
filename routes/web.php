@@ -48,3 +48,23 @@ $router->get('/history', [
     'ScanHistoryController',
     'index'
 ]);
+// QR Scanner
+$router->get('/scanner/qr', [
+    'QrScannerController',
+    'index'
+]);
+
+$router->post('/scanner/qr', [
+    'QrScannerController',
+    'scan'
+]);
+// QR Scanner
+$router->get('/scanner/qr', [
+    'QrScannerController',
+    'index'
+]);
+
+$router->post('/scanner/qr', [
+    'QrScannerController',
+    'scan'
+]);

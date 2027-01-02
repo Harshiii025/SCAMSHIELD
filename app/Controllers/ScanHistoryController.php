@@ -8,13 +8,11 @@ class ScanHistoryController
     public function __construct()
     {
         $config = require dirname(__DIR__, 2) . '/config/database.php';
-
         $this->db = Database::getConnection($config);
     }
 
     public function index()
     {
-        // Require login to view personal scan history
         if (empty($_SESSION['user_id'])) {
             header('Location: ' . BASE_PATH . '/login');
             exit;
@@ -66,7 +64,20 @@ class ScanHistoryController
             return;
         }
 
-        // Fetch user's scan history
+        // Actual total scan count
+        $statement = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM scans
+             WHERE user_id = :user_id"
+        );
+
+        $statement->execute([
+            ':user_id' => $userId
+        ]);
+
+        $totalScans = (int) $statement->fetchColumn();
+
+        // Fetch latest 100 scans
         $statement = $this->db->prepare(
             "SELECT
                 id,
@@ -78,7 +89,7 @@ class ScanHistoryController
                 created_at
             FROM scans
             WHERE user_id = :user_id
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC, id DESC
             LIMIT 100"
         );
 

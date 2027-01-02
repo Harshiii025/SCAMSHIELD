@@ -63,6 +63,9 @@ if (!is_array($indicators)) {
             <a href="<?= reportEscape(BASE_PATH) ?>/scanner/url" class="nav-link">
                 ◎ URL Scanner
             </a>
+            <a href="<?= reportEscape(BASE_PATH) ?>/scanner/qr" class="nav-link">
+    ▦ QR Scanner
+</a>
 
             <a href="<?= reportEscape(BASE_PATH) ?>/history"
                class="nav-link active">
